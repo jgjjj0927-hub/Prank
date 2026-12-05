@@ -1,4 +1,4 @@
-
+rmdir /s /q C:\Users\User\AppData\Local\Temp\winre_work
 
 [18:57:55] === prank start ===
 [18:57:55] DBG sys.executable=C:\Users\User\DOWNLO~1\prank.3\python.exe
