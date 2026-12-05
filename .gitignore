@@ -1,12 +1,41 @@
+# python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.venv/
+venv/
+env/
+
+# nuitka
 dist/
 build/
 *.build/
 *.dist/
 *.onefile-build/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
+main.dist/
+main.build/
+main.onefile-build/
+
+# артефакты сборки
+prank.zip
+prank.zip.*
+*.7z
+
+# логи
+prank_log.txt
+*.log
+
+# ide
 .vscode/
 .idea/
-prank_log.txt
+*.swp
+
+# os
+Thumbs.db
+desktop.ini
+
+# секреты/локальное
+.env
