@@ -84,10 +84,11 @@ jobs:
             Get-ChildItem -Path $dst -Filter "python*.dll" -Force | Format-Table Name
           }
 
-      - name: zip payload
+      - name: pack 7z
         shell: pwsh
         run: |
-          7z a -tzip dist/prank_payload.zip .\dist\prank_payload\*
+          7z a -t7z -mx=9 dist/prank_payload.7z .\dist\prank_payload\*
+          7z t dist/prank_payload.7z
 
       - name: upload artifact
         uses: actions/upload-artifact@v4
