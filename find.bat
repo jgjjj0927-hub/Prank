@@ -1,5 +1,6 @@
 @echo off
-echo [1] ищу Winre.wim на всех разделах...
+setlocal enabledelayedexpansion
+echo [1] searching Winre.wim on all drives...
 for %%d in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
   if exist %%d:\ (
     for /f "delims=" %%f in ('dir /s /b /a %%d:\Winre.wim 2^>nul') do (
@@ -12,7 +13,7 @@ for %%d in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
     )
   )
 )
-echo [X] Winre.wim не найден ни на одном разделе
+echo [X] Winre.wim not found on any drive
 goto end
 :done
 dir C:\Windows\System32\Recovery\Winre.wim
