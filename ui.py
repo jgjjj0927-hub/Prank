@@ -29,17 +29,33 @@ ERRORS = [
     "BOOT_DEVICE_INACCESSIBLE",
 ]
 
+def module_path():
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(1024)
+        ctypes.windll.kernel32.GetModuleFileNameW(None, buf, 1024)
+        return buf.value
+    except Exception:
+        return ""
+
 def asset(name):
+    # fix: ищем в нескольких местах: рядом с exe, _internal, LOCALAPPDATA\PrankApp
+    cands = []
     if getattr(sys, "frozen", False) or hasattr(sys, "__compiled__"):
-        base = os.path.dirname(os.path.abspath(sys.executable))
-        cand = os.path.join(base, "assets", name)
-        if os.path.exists(cand):
-            return cand
-        appdata = os.path.join(os.environ.get("LOCALAPPDATA", ""), "PrankApp", "assets", name)
-        if os.path.exists(appdata):
-            return appdata
-        return cand
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", name)
+        mp = module_path()
+        if mp:
+            d = os.path.dirname(os.path.abspath(mp))
+            cands.append(os.path.join(d, "assets", name))
+            cands.append(os.path.join(d, "_internal", "assets", name))
+        cands.append(os.path.join(os.environ.get("LOCALAPPDATA", ""), "PrankApp", "assets", name))
+        if sys.executable:
+            cands.append(os.path.join(os.path.dirname(os.path.abspath(sys.executable)), "assets", name))
+    else:
+        cands.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", name))
+    for c in cands:
+        if c and os.path.exists(c):
+            return c
+    return cands[0] if cands else name
 
 class PrankUI:
     def __init__(self):
