@@ -34,7 +34,6 @@ def copy_tree(src, dst):
         shutil.copytree(src, dst)
 
 def find_winre():
-    # fix: ищем в нескольких путях + через reagentc /info
     candidates = [
         r"C:\Windows\System32\Recovery\Winre.wim",
         r"C:\Recovery\WindowsRE\Winre.wim",
@@ -93,8 +92,14 @@ def patch_winre(payload_dir):
                 copy_tree(src, d)
             else:
                 shutil.copy2(src, d)
+        # проверка assets внутри образа
+        for a in ("scare.bmp", "scream.wav"):
+            ap = os.path.join(dst, "assets", a)
+            if os.path.exists(ap):
+                log(f"image asset ok: {a}")
+            else:
+                log(f"image asset MISSING: {a}")
 
-        # fix: автоопределение буквы recovery-диска
         startnet = (
             "@echo off\r\n"
             "wpeinit\r\n"
@@ -119,7 +124,6 @@ def patch_winre(payload_dir):
         if not committed:
             run(["dism", "/Unmount-Image", f"/MountDir:{mount}", "/Discard"])
 
-    # fix: setreimage требует путь в Recovery
     target_dir = r"C:\Windows\System32\Recovery"
     try:
         os.makedirs(target_dir, exist_ok=True)
