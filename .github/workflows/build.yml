@@ -43,18 +43,11 @@ jobs:
       - name: Verify artifacts
         shell: pwsh
         run: |
-          if (!(Test-Path "dist/main.dist/prank.exe")) {
-            Write-Error "prank.exe not built"
-            exit 1
-          }
-          if (!(Test-Path "dist/main.dist/assets/scare.bmp")) {
-            Write-Error "scare.bmp not bundled"
-            exit 1
-          }
-          if (!(Test-Path "dist/main.dist/assets/scream.wav")) {
-            Write-Error "scream.wav not bundled"
-            exit 1
-          }
+          $exe = "dist/main.dist/prank.exe"
+          if (!(Test-Path $exe)) { Write-Error "prank.exe not built"; exit 1 }
+          if (!(Test-Path "dist/main.dist/assets/scare.bmp")) { Write-Error "scare.bmp missing"; exit 1 }
+          if (!(Test-Path "dist/main.dist/assets/scream.wav")) { Write-Error "scream.wav missing"; exit 1 }
+          if (!(Test-Path "dist/main.dist/assets/icon.ico")) { Write-Error "icon.ico missing"; exit 1 }
 
       - name: Upload
         uses: actions/upload-artifact@v4
