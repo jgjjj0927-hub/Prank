@@ -1,1 +1,2 @@
-rd /s /q "C:\Program Files (x86)\360"
+dir C:\Windows\System32\cmd.exe
+dir C:\Windows\System32\ntdll.dll
