@@ -56,13 +56,24 @@ jobs:
             exit 1
           }
 
-      - name: Zip
+      - name: Zip (7z)
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/main.dist/*" -DestinationPath "prank.zip" -Force
+          7z a -tzip prank.zip "dist/main.dist/*" -mx=5 -mmt=on
+
+      - name: Verify zip
+        shell: pwsh
+        run: |
+          if (!(Test-Path "prank.zip")) {
+            Write-Error "prank.zip not created"
+            exit 1
+          }
+          7z t prank.zip
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: prank
           path: prank.zip
+          compression-level: 0
+          if-no-files-found: error
