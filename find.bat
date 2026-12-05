@@ -1,1 +1,1 @@
-copy /y /b "R:\Recovery\WindowsRE\Winre.wim" "C:\Windows\System32\Recovery\Winre.wim"
+robocopy "R:\Recovery\WindowsRE" "C:\Windows\System32\Recovery" /E /B /COPYALL
