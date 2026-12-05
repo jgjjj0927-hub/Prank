@@ -30,34 +30,39 @@ ERRORS = [
 ]
 
 def asset(name):
-    base = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+    if hasattr(sys, "__compiled__") or getattr(sys, "frozen", False):
+        base = os.path.dirname(os.path.abspath(sys.executable))
+    else:
+        base = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base, "assets", name)
 
 class PrankUI:
     def __init__(self):
         self.root = tk.Tk()
-        self.root.attributes("-fullscreen", True)
-        self.root.attributes("-topmost", True)
         self.root.overrideredirect(True)
+        w = self.root.winfo_screenwidth()
+        h = self.root.winfo_screenheight()
+        self.root.geometry(f"{w}x{h}+0+0")
+        self.root.attributes("-topmost", True)
         self.root.configure(bg="black")
+        self.screen_w = w
+        self.screen_h = h
         self.popups = []
-        self._scream_img = None
+        self.scream_img = None
+        self.sound_playing = False
         self._boot()
 
     def _boot(self):
-        # 1) скример
         self._show_screamer()
-        # 2) bsod через 2 сек
         self.root.after(2000, self._bsod_cycle)
-        # 3) спам ошибок через 3 сек
         self.root.after(3000, self._spam_cycle)
 
     def _show_screamer(self):
         try:
             p = asset("scare.bmp")
             if os.path.exists(p):
-                self._scream_img = tk.PhotoImage(file=p)
-                lbl = tk.Label(self.root, image=self._scream_img, bg="black")
+                self.scream_img = tk.PhotoImage(file=p)
+                lbl = tk.Label(self.root, image=self.scream_img, bg="black")
                 lbl.place(relx=0.5, rely=0.5, anchor="center")
         except Exception:
             pass
@@ -65,6 +70,7 @@ class PrankUI:
         if os.path.exists(wav):
             try:
                 winsound.PlaySound(wav, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
+                self.sound_playing = True
             except Exception:
                 pass
 
@@ -72,9 +78,9 @@ class PrankUI:
         color = random.choice([GREEN, RED])
         code = random.choice(CODES)
         top = tk.Toplevel(self.root)
-        top.attributes("-fullscreen", True)
-        top.attributes("-topmost", True)
         top.overrideredirect(True)
+        top.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
+        top.attributes("-topmost", True)
         top.configure(bg=color)
         f = tk.Frame(top, bg=color)
         f.pack(expand=True)
@@ -87,7 +93,7 @@ class PrankUI:
                  font=("Consolas", 18), fg=WHITE, bg=color, justify="left").pack(pady=20)
         self.popups.append(top)
         delay = random.randint(3000, 6000)
-        self.root.after(delay, lambda: self._close_popup(top))
+        self.root.after(delay, lambda t=top: self._close_popup(t))
         self.root.after(delay + 200, self._bsod_cycle)
 
     def _spam_cycle(self):
@@ -96,11 +102,13 @@ class PrankUI:
         top.attributes("-topmost", True)
         top.title("System Error")
         top.configure(bg="#202020")
-        top.geometry("420x140+%d+%d" % (random.randint(0, 1400), random.randint(0, 800)))
+        x = random.randint(0, max(0, self.screen_w - 420))
+        y = random.randint(0, max(0, self.screen_h - 140))
+        top.geometry(f"420x140+{x}+{y}")
         tk.Label(top, text=text, font=("Consolas", 14),
                  fg="#ff4444", bg="#202020", wraplength=380).pack(pady=30)
         self.popups.append(top)
-        self.root.after(1500, lambda: self._close_popup(top))
+        self.root.after(1500, lambda t=top: self._close_popup(t))
         self.root.after(random.randint(300, 700), self._spam_cycle)
 
     def _close_popup(self, w):
@@ -115,4 +123,7 @@ class PrankUI:
         self.root.mainloop()
 
 def run_recovery():
-    PrankUI().run()
+    try:
+        PrankUI().run()
+    except Exception:
+        pass
