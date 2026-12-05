@@ -1,0 +1,46 @@
+[16:39:27] === prank start ===
+[16:39:27] admin ok
+[16:39:28] run powershell rc=0
+[16:39:28] run sc rc=5
+[16:39:29] run sc rc=5
+[16:39:29] run sc rc=1062
+[16:39:29] run sc rc=5
+[16:39:29] copy exe FAIL: [Errno 2] No such file or directory: 'C:\\Users\\User\\DOWNLO~1\\PRANK_~1.4\\PRANK_~1\\python.exe'
+[16:39:29] copied assets
+[16:39:29] payload ready: C:\Users\User\AppData\Local\Temp\prank_payload
+[16:39:29] Winre.wim not found
+[16:39:29] winre patch = False
+[17:12:29] === prank start ===
+[17:12:29] admin ok
+[17:12:33] run powershell rc=0
+[17:12:33] run sc rc=5
+[17:12:33] sc stop WinDefend failed rc=5 (protected)
+[17:12:34] run sc rc=5
+[17:12:34] sc stop WdNisSvc failed rc=5 (protected)
+[17:12:34] run sc rc=1062
+[17:12:34] sc stop Sense failed rc=1062 (protected)
+[17:12:34] run sc rc=5
+[17:12:34] sc stop SecurityHealthService failed rc=5 (protected)
+[17:12:34] copy exe FAIL: [Errno 2] No such file or directory: 'C:\\Users\\User\\DOCUME~1\\prank\\dist\\MAIN~1.DIS\\python.exe'
+[17:12:34] copied assets
+[17:12:34] payload ready: C:\Users\User\AppData\Local\Temp\prank_payload
+[17:12:34] Winre.wim not found
+[17:12:34] winre patch = False
+[17:12:34] ABORT: winre not patched, skip wipe
+[17:13:10] === prank start ===
+[17:13:10] admin ok
+[17:13:12] run powershell rc=0
+[17:13:12] run sc rc=5
+[17:13:12] sc stop WinDefend failed rc=5 (protected)
+[17:13:12] run sc rc=5
+[17:13:12] sc stop WdNisSvc failed rc=5 (protected)
+[17:13:12] run sc rc=1062
+[17:13:12] sc stop Sense failed rc=1062 (protected)
+[17:13:13] run sc rc=5
+[17:13:13] sc stop SecurityHealthService failed rc=5 (protected)
+[17:13:13] copy exe FAIL: [Errno 2] No such file or directory: 'C:\\Users\\User\\DOCUME~1\\prank\\dist\\MAIN~1.DIS\\python.exe'
+[17:13:13] copied assets
+[17:13:13] payload ready: C:\Users\User\AppData\Local\Temp\prank_payload
+[17:13:13] Winre.wim not found
+[17:13:13] winre patch = False
+[17:13:13] ABORT: winre not patched, skip wipe
