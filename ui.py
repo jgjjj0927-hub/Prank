@@ -30,7 +30,6 @@ ERRORS = [
 ]
 
 def asset(name):
-    # fix: стабильная копия в LOCALAPPDATA, assets рядом
     if getattr(sys, "frozen", False) or hasattr(sys, "__compiled__"):
         base = os.path.dirname(os.path.abspath(sys.executable))
         cand = os.path.join(base, "assets", name)
@@ -56,7 +55,6 @@ class PrankUI:
         self.popups = []
         self.scream_img = None
         self.sound_playing = False
-        # fix: Esc для выхода (чтобы не блокировать навсегда в WinRE)
         self.root.bind("<Escape>", lambda e: self.root.destroy())
         self._boot()
 
