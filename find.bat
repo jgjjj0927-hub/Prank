@@ -1,1 +1,1 @@
-dir R:\ /s /b /a | findstr /i winre
+copy /y "R:\Recovery\WindowsRE\Winre.wim" "C:\Windows\System32\Recovery\Winre.wim"
