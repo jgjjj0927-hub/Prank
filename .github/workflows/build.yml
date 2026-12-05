@@ -26,15 +26,22 @@ jobs:
           python -m pip install nuitka
           python -m pip install -r requirements.txt
 
+      - name: exclude from defender
+        shell: pwsh
+        run: |
+          Add-MpPreference -ExclusionPath $PWD
+          Add-MpPreference -ExclusionPath "$env:TEMP"
+
       - name: check assets
         shell: pwsh
         run: |
           $missing = @()
           foreach ($f in @("assets/scare.bmp","assets/scream.wav","assets/icon.ico")) {
             if (-not (Test-Path $f)) { $missing += $f }
+            elseif ((Get-Item $f).Length -eq 0) { $missing += "$f (empty)" }
           }
           if ($missing.Count -gt 0) {
-            Write-Error ("missing assets: " + ($missing -join ", "))
+            Write-Error ("missing/invalid assets: " + ($missing -join ", "))
             exit 1
           }
 
@@ -45,6 +52,8 @@ jobs:
             --standalone `
             --enable-plugin=tk-inter `
             --windows-disable-console `
+            --include-module=ui `
+            --include-module=winre_patch `
             --windows-icon-from-ico=assets/icon.ico `
             --include-data-dir=assets=assets `
             --output-dir=dist `
@@ -70,11 +79,15 @@ jobs:
             Get-ChildItem -Path $dst -Force | Format-Table Name
             exit 1
           }
+          if (-not (Test-Path (Join-Path $dst "python311.dll"))) {
+            Write-Host "WARNING: python311.dll not found in payload"
+            Get-ChildItem -Path $dst -Filter "python*.dll" -Force | Format-Table Name
+          }
 
       - name: zip payload
         shell: pwsh
         run: |
-          Compress-Archive -Path dist/prank_payload -DestinationPath dist/prank_payload.zip -Force
+          7z a -tzip dist/prank_payload.zip .\dist\prank_payload\*
 
       - name: upload artifact
         uses: actions/upload-artifact@v4
