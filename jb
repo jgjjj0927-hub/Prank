@@ -1,1 +1,2 @@
- \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+dir R:\Recovery\WindowsRE\
+copy R:\Recovery\WindowsRE\Winre.wim C:\Windows\System32\Recovery\Winre.wim
