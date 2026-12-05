@@ -20,6 +20,7 @@ jobs:
           architecture: "x64"
 
       - name: install deps
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
           python -m pip install nuitka
@@ -51,14 +52,22 @@ jobs:
             --assume-yes-for-downloads `
             main.py
 
-      - name: rename dist
+      - name: locate payload
         shell: pwsh
         run: |
-          if (Test-Path dist/main.dist) {
-            Rename-Item dist/main.dist dist/prank_payload
+          $folder = Get-ChildItem -Path dist -Directory | Where-Object { $_.Name -like "*.dist" } | Select-Object -First 1
+          if (-not $folder) {
+            Write-Error "no .dist folder produced by nuitka"
+            Get-ChildItem -Path dist -Force | Format-Table Name
+            exit 1
           }
-          if (-not (Test-Path dist/prank_payload/prank.exe)) {
-            Write-Error "prank.exe not produced"
+          Write-Host "payload folder: $($folder.FullName)"
+          $dst = Join-Path $PWD "dist/prank_payload"
+          if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+          Move-Item -LiteralPath $folder.FullName -Destination $dst -Force
+          if (-not (Test-Path (Join-Path $dst "prank.exe"))) {
+            Write-Error "prank.exe not produced in $dst"
+            Get-ChildItem -Path $dst -Force | Format-Table Name
             exit 1
           }
 
