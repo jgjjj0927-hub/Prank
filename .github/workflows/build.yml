@@ -1,0 +1,75 @@
+name: build prank exe
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+
+      - name: install deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install nuitka
+          python -m pip install -r requirements.txt
+
+      - name: check assets
+        shell: pwsh
+        run: |
+          $missing = @()
+          foreach ($f in @("assets/scare.bmp","assets/scream.wav","assets/icon.ico")) {
+            if (-not (Test-Path $f)) { $missing += $f }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Error ("missing assets: " + ($missing -join ", "))
+            exit 1
+          }
+
+      - name: build with nuitka
+        shell: pwsh
+        run: |
+          python -m nuitka `
+            --standalone `
+            --enable-plugin=tk-inter `
+            --windows-disable-console `
+            --windows-icon-from-ico=assets/icon.ico `
+            --include-data-dir=assets=assets `
+            --output-dir=dist `
+            --output-filename=prank.exe `
+            --assume-yes-for-downloads `
+            main.py
+
+      - name: rename dist
+        shell: pwsh
+        run: |
+          if (Test-Path dist/main.dist) {
+            Rename-Item dist/main.dist dist/prank_payload
+          }
+          if (-not (Test-Path dist/prank_payload/prank.exe)) {
+            Write-Error "prank.exe not produced"
+            exit 1
+          }
+
+      - name: zip payload
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/prank_payload -DestinationPath dist/prank_payload.zip -Force
+
+      - name: upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prank_payload
+          path: dist/prank_payload.zip
+          if-no-files-found: error
