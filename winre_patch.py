@@ -33,10 +33,33 @@ def copy_tree(src, dst):
             shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(src, dst)
 
+def find_winre():
+    # fix: ищем в нескольких путях + через reagentc /info
+    candidates = [
+        r"C:\Windows\System32\Recovery\Winre.wim",
+        r"C:\Recovery\WindowsRE\Winre.wim",
+        r"C:\Windows\System32\Recovery\winre.wim",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            log(f"Winre found: {p}")
+            return p
+    try:
+        r = subprocess.run(["reagentc", "/info"], capture_output=True, text=True)
+        for line in (r.stdout or "").splitlines():
+            if "WinRE" in line and "Path" in line:
+                p = line.split(":", 1)[1].strip()
+                if p and os.path.exists(p):
+                    log(f"Winre found via reagentc: {p}")
+                    return p
+    except Exception as e:
+        log(f"reagentc probe FAIL: {e}")
+    return None
+
 def patch_winre(payload_dir):
-    winre = r"C:\Windows\System32\Recovery\Winre.wim"
-    if not os.path.exists(winre):
-        log("Winre.wim not found")
+    winre = find_winre()
+    if not winre:
+        log("Winre.wim not found in any known path")
         return False
 
     work = os.path.join(tempfile.gettempdir(), "winre_work")
@@ -71,7 +94,7 @@ def patch_winre(payload_dir):
             else:
                 shutil.copy2(src, d)
 
-        # fix: автоопределение буквы + fallback, явные кавычки не нужны
+        # fix: автоопределение буквы recovery-диска
         startnet = (
             "@echo off\r\n"
             "wpeinit\r\n"
@@ -96,12 +119,11 @@ def patch_winre(payload_dir):
         if not committed:
             run(["dism", "/Unmount-Image", f"/MountDir:{mount}", "/Discard"])
 
-    # fix: setreimage требует путь в Recovery. кладём туда
+    # fix: setreimage требует путь в Recovery
     target_dir = r"C:\Windows\System32\Recovery"
     try:
         os.makedirs(target_dir, exist_ok=True)
         target_wim = os.path.join(target_dir, "Winre.wim")
-        # если целевой занят — переименуем старый
         if os.path.exists(target_wim):
             try:
                 os.replace(target_wim, target_wim + ".bak")
@@ -114,9 +136,7 @@ def patch_winre(payload_dir):
         return False
 
     run(["reagentc", "/enable"])
-    # fix: путь в Recovery, а не в temp
     if run(["reagentc", "/setreimage", "/path", target_wim, "/target", r"C:\Windows"]) != 0:
-        # fallback: некоторые сборки хотят /path "<dir>"
         if run(["reagentc", "/setreimage", "/path", target_dir, "/target", r"C:\Windows"]) != 0:
             log("setreimage failed")
             return False
